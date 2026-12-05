@@ -101,6 +101,8 @@ class Dashboard extends Pages {
 			/* translators: 1: number of collections found by the search, 2: total number of collections */
 			'collections_found_message' => __('%1$s of %2$s collections found', 'tainacan'),
 			'locale' => str_replace( '_', '-', get_user_locale() ),
+			'pin_title' => __( 'Pin to the top', 'tainacan' ),
+			'unpin_title' => __( 'Unpin', 'tainacan' ),
 		);
 		wp_localize_script(
 			'tainacan-dashboard-scripts',

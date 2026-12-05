@@ -199,6 +199,7 @@ function tainacanSetupCollectionsSection() {
         collection.pinButton.hidden = false;
         collection.pinButton.addEventListener('click', () => {
             collection.pinButton.setAttribute('aria-pressed', String(!isPinned(collection)));
+            collection.pinButton.title = isPinned(collection) ? tainacan_dashboard.unpin_title : tainacan_dashboard.pin_title;
             sortCollections();
 
             // Moving the element in the page takes the focus away from its button
