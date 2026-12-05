@@ -127,15 +127,15 @@ $tainacan_views          = array(
 								type="button"
 								class="tainacan-dashboard-collection__pin"
 								hidden
-								title="<?php esc_attr_e( 'Keep at the top', 'tainacan' ); ?>"
+								title="<?php echo $tainacan_card['is_pinned'] ? esc_attr__( 'Unpin', 'tainacan' ) : esc_attr__( 'Pin to the top', 'tainacan' ); ?>"
 								aria-label="
 								<?php
 									/* translators: %s: collection name */
-									echo esc_attr( sprintf( __( 'Keep "%s" at the top', 'tainacan' ), $tainacan_name ) );
+									echo esc_attr( sprintf( __( 'Pin "%s" to the top', 'tainacan' ), $tainacan_name ) );
 								?>
 								"
 								aria-pressed="<?php echo $tainacan_card['is_pinned'] ? 'true' : 'false'; ?>">
-							<span class="icon" aria-hidden="true"><?php echo wp_kses( $this->get_svg_icon( 'star' ), wp_kses_allowed_html( 'tainacan_menu_link' ) ); ?></span>
+							<span class="icon" aria-hidden="true"><?php echo wp_kses( $this->get_svg_icon( 'pin' ), wp_kses_allowed_html( 'tainacan_menu_link' ) ); ?></span>
 						</button>
 					</div>
 					<?php if ( $tainacan_card['description'] ) : ?>

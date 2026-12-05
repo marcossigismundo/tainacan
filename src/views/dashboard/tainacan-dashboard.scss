@@ -563,8 +563,10 @@ $card-backgrounds: (
             .icon {
                 display: flex;
                 font-size: 1.125rem;
-                // Only an outline while the collection is not pinned
+                // A tilted outline while the collection is not pinned, upright and filled once pinned
                 color: transparent;
+                transform: rotate(45deg);
+                transition: transform 0.15s ease;
 
                 svg {
                     overflow: visible;
@@ -575,12 +577,22 @@ $card-backgrounds: (
             }
             &:hover {
                 background-color: var(--tainacan-turquoise2);
+
+                .icon svg {
+                    stroke: var(--tainacan-turquoise5);
+                }
             }
             &[aria-pressed="true"] .icon {
-                color: #d98c17;
+                color: var(--tainacan-turquoise5);
+                transform: none;
 
                 svg {
-                    stroke: #a8650a;
+                    stroke: var(--tainacan-turquoise6);
+                }
+            }
+            @media (prefers-reduced-motion: reduce) {
+                .icon {
+                    transition: none;
                 }
             }
         }
