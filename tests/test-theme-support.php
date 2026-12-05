@@ -112,8 +112,23 @@ class Test_Theme_Support extends TAINACAN_UnitTestCase {
 		$this->assertStringContainsString( 'Your theme does not include Tainacan templates', $html );
 		$this->assertStringContainsString( 'tainacan_settings', $html );
 		$this->assertStringContainsString( 'tainacan-theme-support-notice__dismiss', $html );
+		$this->assertMatchesRegularExpression( '/class="tainacan-theme-support-notice__content" role="note"\s*>/', $html, 'The notice starts visible' );
+		$this->assertMatchesRegularExpression( '/class="button-link tainacan-theme-support-notice__restore"\s+hidden>/', $html, 'The button that brings it back starts hidden' );
 
+		// Turned off, it leaves only the button that brings it back.
 		$notice->dismiss();
+		ob_start();
+		$notice->render();
+		$html = ob_get_clean();
+		$this->assertMatchesRegularExpression( '/class="tainacan-theme-support-notice__content" role="note"\s+hidden>/', $html );
+		$this->assertMatchesRegularExpression( '/class="button-link tainacan-theme-support-notice__restore"\s*>/', $html );
+
+		$notice->restore();
+		$this->assertTrue( $notice->should_display() );
+
+		// Nothing is printed when the theme has the templates.
+		add_theme_support( 'tainacan' );
+		\Tainacan\Theme_Support::get_instance()->flush_cache();
 		ob_start();
 		$notice->render();
 		$this->assertSame( '', ob_get_clean() );

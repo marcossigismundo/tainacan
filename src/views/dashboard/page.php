@@ -48,16 +48,25 @@ defined( 'ABSPATH' ) or die( 'No script kiddies please!' );
 
         <?php do_action( 'tainacan-dashboard-before-cards' ); ?>
 
-        <div id="dashboard-widgets-wrap">
+        <div class="tainacan-dashboard-columns<?php echo $this->has_collections_section() ? ' has-collections-section' : ''; ?>">
 
             <?php
-
-            // Display Widgets
-            wp_dashboard();
+            if ( $this->has_collections_section() )
+                $this->render_collections_section();
             ?>
 
-            <div class="clear"></div>
-        </div><!-- dashboard-widgets-wrap -->
+            <div id="dashboard-widgets-wrap">
+
+                <?php
+
+                // Display Widgets
+                wp_dashboard();
+                ?>
+
+                <div class="clear"></div>
+            </div><!-- dashboard-widgets-wrap -->
+
+        </div>
 
         <?php do_action( 'tainacan-dashboard-after-cards' ); ?>
 

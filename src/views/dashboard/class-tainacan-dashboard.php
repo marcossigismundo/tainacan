@@ -15,6 +15,14 @@ class Dashboard extends Pages {
 	private $disabled_cards = [];
 
 	/**
+	 * Cards of the collections section. They are not WordPress widgets: they are
+	 * listed in a section of their own, where they can be searched and sorted.
+	 *
+	 * @var array
+	 */
+	private $collection_cards = [];
+
+	/**
 	 * Default options for the dashboard news feed.
 	 *
 	 * The feed and "view all" URLs are translated at runtime so each locale
@@ -90,6 +98,9 @@ class Dashboard extends Pages {
 			'ajax_url' => admin_url( 'admin-ajax.php' ),
 			'nonce'    => wp_create_nonce( 'tainacan_dashboard_news_nonce' ),
 			'error_message' => __('Something went wrong while loading the news.', 'tainacan'),
+			/* translators: 1: number of collections found by the search, 2: total number of collections */
+			'collections_found_message' => __('%1$s of %2$s collections found', 'tainacan'),
+			'locale' => str_replace( '_', '-', get_user_locale() ),
 		);
 		wp_localize_script(
 			'tainacan-dashboard-scripts',
@@ -166,6 +177,9 @@ class Dashboard extends Pages {
 		// Counter to keep default cards in first line by default
 		$default_cards_counter = 0;
 
+		$tainacan_dashboard_cards = array();
+		$this->collection_cards = array();
+
 		/**
 		 * Filling the array containing the default cards
 		 * based on user capabilities
@@ -211,7 +225,7 @@ class Dashboard extends Pages {
 				'description' => __('The Tainacan community offers a variety of support materials. Check out the main channels to get answers to your questions.', 'tainacan'),
 				'content' => array( $this, 'tainacan_help_dashboard_card' ),
 				'icon' => $this->get_svg_icon( 'info' ),
-				'color' => 'gray',
+				'color' => 'yellow',
 				'position' => $default_cards_counter >= 2 ? 'column3' : ( $default_cards_counter >= 1 ? 'side' : 'normal' )
 			);
 			$default_cards_counter++;
@@ -225,7 +239,7 @@ class Dashboard extends Pages {
 				'content' => array( $this, 'tainacan_news_dashboard_card' ),
 				'constrol' => array( $this, 'tainacan_news_dashboard_card_control' ),
 				'icon' => $this->get_svg_icon( 'openurl' ),
-				'color' => 'gray',
+				'color' => 'purple',
 				'position' => $default_cards_counter >= 2 ? 'column3' : ( $default_cards_counter >= 1 ? 'side' : 'normal' )
 			);
 			$default_cards_counter++;
@@ -243,7 +257,7 @@ class Dashboard extends Pages {
 			// Fetch all collections
 			$collections = tainacan_collections()->fetch($collections_query, 'OBJECT');
 
-			foreach( $collections as $index => $collection ) {
+			foreach( $collections as $collection ) {
 
 				if ( $this->has_admin_ui_option('showOnlyCollectionCardsThatUserCanEdit') && !current_user_can( 'tnc_col_' . $collection->get_id() . '_edit_items' ) )
 					continue;
@@ -256,7 +270,8 @@ class Dashboard extends Pages {
 					'content_args' => array( 'collection_id' => $collection->get_id() ),
 					'icon' => $this->get_svg_icon( 'collection' ),
 					'color' => 'turquoise',
-					'position' => ['normal', 'side', 'column3'][$index % 3]
+					'group' => 'collections',
+					'collection' => $collection
 				);
 			}
 		}
@@ -266,7 +281,10 @@ class Dashboard extends Pages {
 		 * Remeber to return an array containing the card objects
 		 * with a structure that contains the id, title, description,
 		 * content (a callback), icon (an svg or img html tag), color
-		 * (one of gray, blue and turquoise) and position (normal, side, column3, column4)
+		 * (one of gray, blue, turquoise, yellow and purple) and position (normal, side, column3, column4)
+		 *
+		 * The cards that have 'group' => 'collections' and a 'collection' object are listed in
+		 * the collections section, where 'position' does not apply.
 		 * 
 		 * If you remove any card from the array, users won't be able to add it anyway.
 		 * If you just remove its id from the 'tainacan_dashboard_disabled_cards' wp option, 
@@ -277,7 +295,12 @@ class Dashboard extends Pages {
 		foreach ($tainacan_dashboard_cards as $card) {
 			if ( in_array( $card['id'], $this->disabled_cards ) )
 				continue;
-			
+
+			if ( isset( $card['group'], $card['collection'] ) && 'collections' === $card['group'] && $card['collection'] instanceof Entities\Collection ) {
+				$this->collection_cards[] = $card;
+				continue;
+			}
+
 			$this->add_dashboard_card(
 				$card['id'],
 				$card['title'],
@@ -298,7 +321,7 @@ class Dashboard extends Pages {
 	 * 		@type callable callback function to return HTML content inside the card.
 	 * 		@type array $content_args Arguments to be passed to the content callback.
 	 * 	 	@type string $icon Icon to be displayed on the card.
-	 * 		@type string $color Color of the card. One of 'gray', 'blue', 'turquoise'.
+	 * 		@type string $color Color of the card. One of 'gray', 'blue', 'turquoise', 'yellow', 'purple'.
 	 * 		@type string $position Position of the card. One of 'normal', 'side', 'column3', 'column4'.
 	 * }
 	 */
@@ -337,6 +360,15 @@ class Dashboard extends Pages {
 			call_user_func($args['content'], $callback_args);
 		};
 		
+		$screen = get_current_screen();
+		if ( $screen ) {
+			$color_class = 'tainacan-dashboard-card--' . sanitize_html_class( $args['color'], 'gray' );
+			add_filter( "postbox_classes_{$screen->id}_{$id}", function( $classes ) use ( $color_class ) {
+				$classes[] = $color_class;
+				return $classes;
+			} );
+		}
+
 		wp_add_dashboard_widget(
 			$id,
 			$widget_name,
@@ -504,8 +536,9 @@ class Dashboard extends Pages {
 	 * Creates the display code for the info and help card
 	 */
 	function tainacan_help_dashboard_card($args = null) {
+		Dashboard_Theme_Notice::get_instance()->render();
 		?>
-		<ul class="tainacan-dashboard-card-list" data-color-scheme="gray">
+		<ul class="tainacan-dashboard-card-list" data-color-scheme="yellow">
 			<?php if ( !$this->has_admin_ui_option('hideDashboardInfoCardForumButton' ) ) : ?>
 				<li>
 					<a href="https://tainacan.discourse.group" target="_blank">
@@ -678,6 +711,134 @@ class Dashboard extends Pages {
 		wp_send_json_success( [ 'html' => $html ] );
 	}
 		
+	/**
+	 * Whether the dashboard has a collections section.
+	 *
+	 * @return bool
+	 */
+	public function has_collections_section() {
+		return !$this->has_admin_ui_option('hideDashboardCollectionCards');
+	}
+
+	/**
+	 * Sorting options of the collections section.
+	 *
+	 * @return array Labels, keyed by the value that is saved in the user preferences.
+	 */
+	public function get_collections_orders() {
+		return array(
+			'name-asc'   => __( 'Name (A to Z)', 'tainacan' ),
+			'name-desc'  => __( 'Name (Z to A)', 'tainacan' ),
+			'newest'     => __( 'Newest first', 'tainacan' ),
+			'oldest'     => __( 'Oldest first', 'tainacan' ),
+			'most-items' => __( 'Most items first', 'tainacan' ),
+		);
+	}
+
+	/**
+	 * Reads, from the 'tainacan_prefs' user meta, how the user left the collections section.
+	 *
+	 * @return array {
+	 * 		@type string $order  One of the keys of get_collections_orders().
+	 * 		@type string $view   'cards' or 'list'.
+	 * 		@type int[]  $pinned IDs of the collections kept at the top.
+	 * }
+	 */
+	public function get_collections_prefs() {
+		$user_prefs = json_decode( (string) get_user_meta( get_current_user_id(), 'tainacan_prefs', true ), true );
+		$user_prefs = is_array( $user_prefs ) ? $user_prefs : array();
+
+		$order  = $user_prefs['dashboard_collections_order'] ?? '';
+		$view   = $user_prefs['dashboard_collections_view'] ?? '';
+		$pinned = $user_prefs['dashboard_pinned_collections'] ?? array();
+
+		return array(
+			'order'  => is_string( $order ) && array_key_exists( $order, $this->get_collections_orders() ) ? $order : 'name-asc',
+			'view'   => 'list' === $view ? 'list' : 'cards',
+			'pinned' => is_array( $pinned ) ? array_map( 'absint', array_filter( $pinned, 'is_scalar' ) ) : array(),
+		);
+	}
+
+	/**
+	 * Adds to each collection card the data used to show and to sort it.
+	 *
+	 * @param array $cards  Cards that have a 'collection' object.
+	 * @param int[] $pinned IDs of the pinned collections.
+	 *
+	 * @return array
+	 */
+	private function prepare_collection_cards( array $cards, array $pinned ) {
+
+		// Loads all the thumbnails at once, instead of one query for each collection.
+		$thumbnail_ids = array_filter( array_map( function( $card ) {
+			return (int) get_post_thumbnail_id( $card['collection']->get_id() );
+		}, $cards ) );
+		if ( ! empty( $thumbnail_ids ) )
+			_prime_post_caches( $thumbnail_ids, false, true );
+
+		$counted_statuses = get_post_stati( array( 'internal' => false ) );
+
+		return array_map( function( $card ) use ( $pinned, $counted_statuses ) {
+			$collection_id = (int) $card['collection']->get_id();
+			$items_count   = (array) wp_count_posts( $card['collection']->get_db_identifier(), 'readable' );
+
+			$card['collection_id'] = $collection_id;
+			$card['name']          = trim( wp_strip_all_tags( (string) $card['title'] ) );
+			$card['items_count']   = (int) array_sum( array_intersect_key( $items_count, $counted_statuses ) );
+			$card['created']       = (int) get_post_timestamp( $collection_id );
+			$card['is_pinned']     = in_array( $collection_id, $pinned, true );
+			$card['thumbnail']     = (string) get_the_post_thumbnail_url( $collection_id, 'thumbnail' );
+
+			return $card;
+		}, $cards );
+	}
+
+	/**
+	 * Sorts the prepared collection cards. The pinned ones always come first, and the
+	 * name breaks the ties. The same rules exist in tainacan-dashboard.js.
+	 *
+	 * @param array  $cards Cards returned by prepare_collection_cards().
+	 * @param string $order One of the keys of get_collections_orders().
+	 *
+	 * @return array
+	 */
+	public function sort_collection_cards( array $cards, $order ) {
+		usort( $cards, function( $a, $b ) use ( $order ) {
+			if ( $a['is_pinned'] !== $b['is_pinned'] )
+				return $a['is_pinned'] ? -1 : 1;
+
+			$by_name = strnatcasecmp( remove_accents( $a['name'] ), remove_accents( $b['name'] ) );
+
+			switch ( $order ) {
+				case 'name-desc':
+					return -$by_name;
+				case 'newest':
+					return ( $b['created'] <=> $a['created'] ) ?: $by_name;
+				case 'oldest':
+					return ( $a['created'] <=> $b['created'] ) ?: $by_name;
+				case 'most-items':
+					return ( $b['items_count'] <=> $a['items_count'] ) ?: $by_name;
+				default:
+					return $by_name;
+			}
+		} );
+
+		return $cards;
+	}
+
+	/**
+	 * Creates the display code for the collections section, with its search, sorting and view controls.
+	 */
+	public function render_collections_section() {
+		$prefs = $this->get_collections_prefs();
+		$cards = $this->sort_collection_cards(
+			$this->prepare_collection_cards( $this->collection_cards, $prefs['pinned'] ),
+			$prefs['order']
+		);
+
+		require __DIR__ . '/collections-section.php';
+	}
+
 	/**
 	 * Creates the display code for a collection card
 	 */

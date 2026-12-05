@@ -1,5 +1,17 @@
+// Soft backgrounds that tell the contexts of the dashboard cards apart.
+// Each one keeps at least 4.5:1 of contrast with the texts and icons used on it.
+$card-backgrounds: (
+    "blue": #e3edfa,
+    "turquoise": #dcf1ef,
+    "yellow": #fdf1d3,
+    "purple": #eee7f8
+);
+
 #tainacan-dashboard-app {
     --tainacan-dashboard-text-color: var(--tainacan-admin-color);
+    // The palette of the plugin has no dark shade for these two
+    --tainacan-yellow5: #7a4a0c;
+    --tainacan-purple5: #4d3580;
     width: 100%;
     font-family: var(--tainacan-font-family);
     font-size: 16px;
@@ -23,75 +35,137 @@
         margin: 0px;
     }
 
-    #dashboard-widgets-wrap,
-    .tainacan-theme-support-notice {
+    .tainacan-dashboard-columns {
         max-width: 1620px;
         width: 100%;
-    }
-    #dashboard-widgets-wrap {
         margin: 0 auto;
         padding-top: 1.5rem;
     }
     @media only screen and (max-width: 1920px) {
-        #dashboard-widgets-wrap,
-        .tainacan-theme-support-notice {
+        .tainacan-dashboard-columns {
             max-width: 1060px;
+
+            &.has-collections-section {
+                max-width: 1380px;
+            }
+        }
+    }
+
+    // Collections on the main column and the other cards, stacked, beside them
+    .tainacan-dashboard-columns.has-collections-section {
+        container-type: inline-size;
+
+        #dashboard-widgets-wrap {
+            margin-top: 2.5rem;
+        }
+
+        // There are no columns to fill, so the empty ones only show up as a place to drop a card
+        .postbox-container:has(.meta-box-sortables:empty) {
+            display: none;
+        }
+        .is-dragging-metaboxes & .postbox-container:has(.meta-box-sortables:empty) {
+            display: block;
+        }
+
+        @container (min-width: 820px) {
+            .tainacan-dashboard-collections {
+                float: inline-start;
+                width: calc(100% - 23rem);
+            }
+            #dashboard-widgets-wrap {
+                float: inline-end;
+                width: 21.5rem;
+                margin-top: 1.75rem;
+                overflow: visible;
+            }
+            #dashboard-widgets .postbox-container {
+                width: 100% !important;
+                float: none !important;
+            }
+        }
+
+        &::after {
+            content: "";
+            display: table;
+            clear: both;
         }
     }
 
     .tainacan-theme-support-notice {
-        box-sizing: border-box;
-        margin: 1.5rem auto 0;
-        padding: 1rem 1.5rem 1.25rem;
-        border-radius: var(--tainacan-dashboard-card-border-radius, 16px);
         font-size: 0.875em;
+        color: var(--tainacan-gray5);
 
-        &__title {
-            margin: 0 0 0.5rem;
-            font-size: 1.125em;
-            color: var(--tainacan-gray5);
+        [hidden] {
+            display: none;
+        }
+
+        &__content {
+            margin: 0 0 1rem;
+            padding: 0.875rem 1rem;
+            border-radius: var(--tainacan-admin-button-border-radius, 8px);
+            border-inline-start: 4px solid #d98c17;
+            background-color: var(--tainacan-white);
+        }
+
+        .tainacan-theme-support-notice__title {
+            margin: 0 0 0.375rem;
+            font-size: 1em;
+            font-weight: 700;
+            line-height: 1.35;
+            color: var(--tainacan-yellow5);
         }
 
         p {
             margin: 0 0 0.75rem;
+            font-size: 0.9375em;
         }
 
         &__actions {
             display: flex;
             flex-wrap: wrap;
             align-items: center;
-            gap: 0.5rem;
-            margin-bottom: 0;
-        }
-
-        &__dismiss {
-            margin-inline-start: auto;
+            gap: 0.5rem 0.875rem;
         }
 
         // Explicit colors: link rules of the admin color scheme can paint the label
         // of a primary button with the color of its own background.
-        a.button-primary {
-            border-color: var(--tainacan-turquoise5, #1d6e73);
-            background-color: var(--tainacan-turquoise5, #1d6e73);
-            color: var(--tainacan-white, #fff);
+        a:not(.button),
+        .button-link {
+            color: var(--tainacan-turquoise6);
+            text-decoration: underline;
+        }
 
+        a.button-primary {
+            border-color: var(--tainacan-turquoise5);
+            background-color: var(--tainacan-turquoise5);
+
+            &,
             &:link,
             &:visited,
             &:hover,
             &:focus,
             &:active {
-                color: var(--tainacan-white, #fff);
+                color: var(--tainacan-white);
             }
 
             &:hover,
             &:focus {
-                filter: brightness(0.9);
+                background-color: var(--tainacan-turquoise6);
             }
         }
 
-        a.button:not(.button-primary) {
-            color: var(--tainacan-turquoise5, #1d6e73);
-            border-color: var(--tainacan-turquoise5, #1d6e73);
+        &__dismiss {
+            font-size: 0.9375em;
+        }
+        &__restore {
+            margin-bottom: 0.75rem;
+            font-size: 0.9375em;
+        }
+    }
+
+    @each $color, $background in $card-backgrounds {
+        .postbox.tainacan-dashboard-card--#{$color} {
+            background-color: var(--tainacan-dashboard-card-#{$color}-background, #{$background});
         }
     }
 
@@ -136,6 +210,441 @@
         @for $j from 1 through 4 {
             .postbox-container:nth-child(#{$i}) .postbox:nth-child(#{$j}) {
                 animation-duration: (($i * 0.1) + $j * .1s);
+            }
+        }
+    }
+
+    // Parts shared by the dashboard widgets and the collections section
+    .postbox,
+    .tainacan-dashboard-collection {
+        .tainacan-dashboard-card-description {
+            color: var(--tainacan-gray4);
+            font-size: 0.875em;
+            font-weight: 500;
+            margin-top: 0;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .external-link-icon {
+            text-decoration: none;
+            visibility: hidden;
+            opacity: 0;
+            position: relative;
+            left: -0.5em;
+            transition: left 0.3s ease,opacity 0.3s ease;
+
+            &::after {
+                content: '↗';
+            }
+        }
+
+        a:hover .external-link-icon,
+        a:focus .external-link-icon {
+            text-decoration: none;
+            visibility: visible;
+            opacity: 1;
+            inset-inline-start: 0;
+        }
+
+        .tainacan-dashboard-card-list {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.125rem 0.5rem;
+            list-style: none;
+            padding: 0;
+            margin: 0;
+
+            li {
+                margin: 0;
+
+                a {
+                    border-radius: var(--tainacan-admin-button-border-radius, 8px);
+                    text-decoration: none;
+                    padding: 0.35rem;
+                    display: flex;
+                    align-items: center;
+                    gap: 0.125rem;
+                    font-size: 0.875em;
+                    font-weight: bold;
+                    line-height: 1.25em;
+                    color: var(--tainacan-gray5);
+
+                    &:hover,
+                    &:focus {
+                        background-color: var(--tainacan-turquoise2);
+                    }
+
+                    &:focus {
+                        box-shadow: 0 0 0 2px var(--tainacan-turquoise5);
+                        outline: 3px solid #0000;
+                    }
+                }
+            }
+            .icon {
+                display: flex;
+                align-items: center;
+                font-size: 1rem;
+                color: var(--tainacan-turquoise5);
+                height: 1.5em;
+                width: 1.5em;
+            }
+
+            &[data-color-scheme="gray"] {
+                .icon {
+                    color: var(--tainacan-gray5);
+                }
+            }
+            &[data-color-scheme="blue"] {
+                .icon {
+                    color: var(--tainacan-blue5);
+                }
+            }
+            &[data-color-scheme="yellow"] {
+                .icon {
+                    color: var(--tainacan-yellow5);
+                }
+            }
+        }
+    }
+
+    .tainacan-dashboard-collections {
+        --tainacan-dashboard-collection-padding: 1rem;
+
+        [hidden] {
+            display: none !important;
+        }
+
+        &__header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem 1.25rem;
+
+            h2 {
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+                margin: 0;
+                padding: 0;
+                font-size: 1.25em;
+                font-weight: 700;
+                color: var(--tainacan-dashboard-text-color);
+            }
+        }
+
+        &__total {
+            padding: 0.125rem 0.5rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            line-height: 1.5;
+            background-color: var(--tainacan-turquoise5);
+            color: var(--tainacan-white);
+        }
+
+        &__controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.625rem 1rem;
+            flex: 1 1 30rem;
+            justify-content: flex-end;
+        }
+
+        &__controls input,
+        &__controls select,
+        &__views button {
+            min-height: 2.25rem;
+            margin: 0;
+            border: 1px solid var(--tainacan-gray3);
+            border-radius: var(--tainacan-admin-button-border-radius, 8px);
+            font-size: 0.875rem;
+            color: var(--tainacan-gray5);
+            background-color: var(--tainacan-white);
+        }
+
+        &__controls input:focus,
+        &__controls select:focus,
+        &__views button:focus-visible,
+        .tainacan-dashboard-collection__pin:focus-visible,
+        h3 a:focus {
+            border-color: var(--tainacan-turquoise5);
+            box-shadow: 0 0 0 2px var(--tainacan-turquoise5);
+            outline: 3px solid #0000;
+        }
+
+        &__search {
+            position: relative;
+            flex: 1 1 14rem;
+            max-width: 22rem;
+
+            .icon {
+                position: absolute;
+                inset-block-start: 50%;
+                inset-inline-start: 0.625rem;
+                transform: translateY(-50%);
+                display: flex;
+                font-size: 1rem;
+                color: var(--tainacan-turquoise5);
+                pointer-events: none;
+            }
+            input {
+                width: 100%;
+                padding-inline: 2.125rem 0.5rem;
+            }
+        }
+
+        &__order {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+
+            label {
+                font-size: 0.875rem;
+                white-space: nowrap;
+                color: var(--tainacan-dashboard-text-color);
+            }
+            select {
+                padding-inline: 0.625rem 1.75rem;
+            }
+        }
+
+        &__views {
+            display: flex;
+
+            button {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 2.25rem;
+                padding: 0;
+                cursor: pointer;
+
+                &:first-child {
+                    border-start-end-radius: 0;
+                    border-end-end-radius: 0;
+                }
+                &:last-child {
+                    margin-inline-start: -1px;
+                    border-start-start-radius: 0;
+                    border-end-start-radius: 0;
+                }
+                &[aria-pressed="true"] {
+                    background-color: var(--tainacan-turquoise5);
+                    border-color: var(--tainacan-turquoise5);
+                    color: var(--tainacan-white);
+                }
+            }
+            .icon {
+                display: flex;
+                font-size: 1.125rem;
+            }
+        }
+
+        &__status,
+        &__empty {
+            margin: 0.75rem 0 0;
+            font-size: 0.875rem;
+            color: var(--tainacan-dashboard-text-color);
+
+            &:empty {
+                margin: 0;
+            }
+        }
+
+        &__list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr));
+            gap: 1rem;
+            margin: 1rem 0 0;
+            padding: 0;
+            list-style: none;
+        }
+    }
+
+    .tainacan-dashboard-collection {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        margin: 0;
+        padding: var(--tainacan-dashboard-collection-padding);
+        background-color: var(--tainacan-dashboard-card-background, var(--tainacan-white));
+        border-radius: var(--tainacan-dashboard-card-border-radius, 16px);
+        box-shadow: var(--tainacan-dashboard-card-box-shadow, 0px 0px 8px 0px #1A2D5B33);
+        border: var(--tainacan-dashboard-card-border, none);
+
+        &__header {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            min-width: 0;
+        }
+
+        &__thumbnail {
+            display: flex;
+            flex-shrink: 0;
+            align-items: center;
+            justify-content: center;
+            width: 2.75rem;
+            height: 2.75rem;
+            border-radius: var(--tainacan-admin-button-border-radius, 8px);
+            overflow: hidden;
+            font-size: 1.375rem;
+            color: var(--tainacan-white);
+            background-color: var(--tainacan-turquoise5);
+
+            img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+            }
+        }
+
+        &__heading {
+            flex: 1 1 auto;
+            min-width: 0;
+
+            h3 {
+                margin: 0;
+                padding: 0;
+                font-size: 1rem;
+                font-weight: 700;
+                line-height: 1.3;
+                overflow-wrap: anywhere;
+                color: var(--tainacan-gray5);
+
+                a {
+                    border-radius: 2px;
+                    color: inherit;
+                    text-decoration: none;
+
+                    &:hover,
+                    &:focus {
+                        color: var(--tainacan-turquoise5);
+                        text-decoration: underline;
+                    }
+                }
+            }
+            p {
+                margin: 0.125rem 0 0;
+                font-size: 0.8125rem;
+                color: var(--tainacan-gray4);
+            }
+        }
+
+        &__status {
+            margin-inline-start: 0.25rem;
+            padding: 0.0625rem 0.375rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            white-space: nowrap;
+            color: var(--tainacan-gray5);
+            background-color: var(--tainacan-gray2);
+        }
+
+        &__pin {
+            display: flex;
+            flex-shrink: 0;
+            align-items: center;
+            justify-content: center;
+            width: 2rem;
+            height: 2rem;
+            margin: -0.25rem -0.25rem 0 0;
+            padding: 0;
+            border: none;
+            border-radius: var(--tainacan-admin-button-border-radius, 8px);
+            background: none;
+            cursor: pointer;
+
+            .icon {
+                display: flex;
+                font-size: 1.125rem;
+                // Only an outline while the collection is not pinned
+                color: transparent;
+
+                svg {
+                    overflow: visible;
+                    stroke: var(--tainacan-gray4);
+                    stroke-width: 1.5px;
+                    vector-effect: non-scaling-stroke;
+                }
+            }
+            &:hover {
+                background-color: var(--tainacan-turquoise2);
+            }
+            &[aria-pressed="true"] .icon {
+                color: #d98c17;
+
+                svg {
+                    stroke: #a8650a;
+                }
+            }
+        }
+
+        .tainacan-dashboard-card-description {
+            margin: 0.625rem 0 0;
+            -webkit-line-clamp: 2;
+        }
+
+        .tainacan-dashboard-card-list {
+            margin-top: auto;
+            padding-top: 0.75rem;
+        }
+    }
+
+    // One collection per line, with only the icons of its links
+    .tainacan-dashboard-collections.is-list-view {
+        .tainacan-dashboard-collections__list {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 0.375rem;
+        }
+        .tainacan-dashboard-collection {
+            flex-direction: row;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.5rem 0.875rem;
+            border-radius: var(--tainacan-admin-button-border-radius, 8px);
+            box-shadow: var(--tainacan-dashboard-card-box-shadow, 0px 0px 4px 0px #1A2D5B26);
+
+            &__header {
+                flex: 1 1 auto;
+                align-items: center;
+            }
+            &__thumbnail {
+                width: 2.25rem;
+                height: 2.25rem;
+                font-size: 1.125rem;
+            }
+            &__pin {
+                order: -1;
+                margin: 0 -0.375rem;
+            }
+            .tainacan-dashboard-card-description {
+                display: none;
+            }
+            .tainacan-dashboard-card-list {
+                display: flex;
+                flex-shrink: 0;
+                flex-wrap: wrap;
+                gap: 0.125rem;
+                margin: 0;
+                padding: 0;
+
+                .text {
+                    position: absolute;
+                    width: 1px;
+                    height: 1px;
+                    overflow: hidden;
+                    clip-path: inset(50%);
+                    white-space: nowrap;
+                }
+                .icon {
+                    font-size: 1.125rem;
+                }
             }
         }
     }
@@ -261,91 +770,6 @@
             }
         }
         
-        .tainacan-dashboard-card-description {
-            color: var(--tainacan-gray4);
-            font-size: 0.875em;
-            font-weight: 500;
-            margin-top: 0;
-            display: -webkit-box;
-            -webkit-line-clamp: 3;
-            -webkit-box-orient: vertical;
-            overflow: hidden;
-        }
-
-        .external-link-icon {
-            text-decoration: none;
-            visibility: hidden;
-            opacity: 0;
-            position: relative;
-            left: -0.5em;
-            transition: left 0.3s ease,opacity 0.3s ease;
-
-            &::after {
-                content: '↗';
-            }
-        }
-
-        a:hover .external-link-icon,
-        a:focus .external-link-icon {
-            text-decoration: none;
-            visibility: visible;
-            opacity: 1;
-            inset-inline-start: 0;
-        }
-
-        .tainacan-dashboard-card-list {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 0.125rem 0.5rem;
-            list-style: none;
-            padding: 0;
-            margin: 0;
-
-            li {
-                margin: 0;
-
-                a {
-                    border-radius: var(--tainacan-admin-button-border-radius, 8px);
-                    padding: 0.35rem;
-                    display: flex;
-                    align-items: center;
-                    gap: 0.125rem;
-                    font-size: 0.875em;
-                    font-weight: bold;
-                    line-height: 1.25em;
-                    color: var(--tainacan-gray5);
-
-                    &:hover,
-                    &:focus {
-                        background-color: var(--tainacan-turquoise2);
-                    }
-
-                    &:focus {
-                        box-shadow: 0 0 0 2px var(--tainacan-turquoise5);
-                        outline: 3px solid #0000;
-                    }
-                }
-            }
-            .icon {
-                display: flex;
-                align-items: center;
-                font-size: 1rem;
-                color: var(--tainacan-turquoise5);
-                height: 1.5em;
-                width: 1.5em;
-            }
-
-            &[data-color-scheme="gray"] {
-                .icon {
-                    color: var(--tainacan-gray5);
-                }
-            }
-            &[data-color-scheme="blue"] {
-                .icon {
-                    color: var(--tainacan-blue5);
-                }
-            }
-        }
         .tainacan-dashboard-links-list {
             display: grid;
             grid-template-columns: repeat(1, 1fr);
@@ -382,6 +806,23 @@
                     margin-top: 0;
                 }
             }
+        }
+    }
+
+    .postbox[class*="tainacan-dashboard-card--"]:not(.tainacan-dashboard-card--gray) {
+        .tainacan-dashboard-card-description {
+            color: var(--tainacan-gray5);
+        }
+        hr {
+            border: none;
+            border-top: 1px solid color-mix(in srgb, var(--tainacan-gray5) 15%, transparent);
+        }
+        .tainacan-dashboard-card-list li a:hover,
+        .tainacan-dashboard-card-list li a:focus {
+            background-color: color-mix(in srgb, var(--tainacan-white) 70%, transparent);
+        }
+        .postbox-header .handle-actions {
+            background-color: color-mix(in srgb, var(--tainacan-white) 70%, transparent);
         }
     }
 
