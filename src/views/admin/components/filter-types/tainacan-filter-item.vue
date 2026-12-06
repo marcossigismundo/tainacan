@@ -59,7 +59,7 @@
             </div>
         </b-collapse>
         <div 
-                v-if="!hideCollapses && isCollapsed && !displayFilter"
+                v-if="isCollapsed && !displayFilter"
                 class="collapse show disabled-filter">
             <div class="collapse-trigger">
                 <button
@@ -94,7 +94,7 @@
                 </button>
             </div>
         </div>
-        <template v-if="hideCollapses">
+        <template v-if="hideCollapses && displayFilter">
             <label 
                     :for="'filter-input-id-' + filter.id"
                     class="label">
@@ -171,11 +171,31 @@
         },
         computed: {
             initialDisplay() {
+                let initialDisplay = 'default';
+
                 if (this.filter && ['default', 'collapsed', 'hidden'].includes(this.filter.initial_display))
-                    return this.filter.initial_display;
-                if (this.filter && this.filter.begin_with_filter_collapsed === 'yes')
+                    initialDisplay = this.filter.initial_display;
+                else if (this.filter && this.filter.begin_with_filter_collapsed === 'yes')
+                    initialDisplay = 'collapsed';
+
+                // With filters loaded on demand, the ones that would load with the page wait for a click.
+                if (initialDisplay === 'default' && this.loadsOnDemand)
                     return 'collapsed';
-                return 'default';
+
+                return initialDisplay;
+            },
+            /**
+             * Repository setting "Load filters on demand": 'none', 'admin', 'theme' or 'both'.
+             */
+            loadsOnDemand() {
+                const option = typeof tainacan_plugin !== 'undefined' ? tainacan_plugin.filters_load_on_demand : 'none';
+
+                if (option === 'both')
+                    return true;
+
+                const isOnTheme = !!(this.$route && this.$route.meta && this.$route.meta.isOnTheme);
+
+                return (option === 'theme' && isOnTheme) || (option === 'admin' && !isOnTheme);
             },
             isCollapsed() {
                 return this.initialDisplay === 'collapsed';
@@ -194,7 +214,9 @@
             expandAll() {
                 this.singleCollapseOpen = this.expandAll;
                 // Expanding all should not force reveal filters the user hasn't explicitly added.
-                if ( this.expandAll && !(this.isHidden && !this.isRevealed) )
+                // With filters loaded on demand, it only opens the filters already loaded:
+                // loading all of them at once is what the setting avoids.
+                if ( this.expandAll && !(this.isHidden && !this.isRevealed) && !this.loadsOnDemand )
                     this.displayFilter = true;
             },
             initialDisplay: {

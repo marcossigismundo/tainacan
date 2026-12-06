@@ -368,6 +368,7 @@ abstract class Pages {
 					? ! TAINACAN_DISABLE_SEARCH_RELEVANCE
 					: (bool) get_option( 'tainacan_option_enable_search_relevance', true )
 			),
+			'filters_load_on_demand'   => \Tainacan\Settings::get_filters_load_on_demand(),
 			'datepickers_year_min'     => (int) get_option( 'tainacan_option_datepickers_year_min', \Tainacan\Settings::DATEPICKERS_YEAR_MIN_DEFAULT ),
 			'datepickers_year_max'     => (int) get_option( 'tainacan_option_datepickers_year_max', \Tainacan\Settings::DATEPICKERS_YEAR_MAX_DEFAULT ),
 			// Same limits the WordPress media modal (Plupload) checks before uploading a file
