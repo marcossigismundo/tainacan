@@ -1556,8 +1556,17 @@ class Metadata extends Repository {
 		} else {
 
 			$meta_where = $wpdb->prepare( 'WHERE meta_key = %s', $metadatum_id );
+
+			// For a child of a compound metadatum, values come only from the occurrences that
+			// match the filters on its siblings. Empty when that does not apply.
+			$values_table      = $wpdb->postmeta;
+			$occurrence_clause = \Tainacan\Compound_Filters::get_facet_values_sql( $metadatum_id, $args['items_filter'], 'tnc_values' );
+			if ( '' !== $occurrence_clause ) {
+				$values_table = "{$wpdb->postmeta} tnc_values";
+			}
+
 			if ($items_query) {
-				$value_from                = "SELECT DISTINCT post_id, meta_value FROM {$wpdb->postmeta} {$meta_where} {$search_clause} ORDER BY meta_value";
+				$value_from                = "SELECT DISTINCT post_id, meta_value FROM {$values_table} {$meta_where} {$search_clause} {$occurrence_clause} ORDER BY meta_value";
 				$filtered_values_total_sql = "SELECT COUNT(DISTINCT qBase.meta_value) FROM ({$value_from}) as qBase INNER JOIN ({$items_query}) as qItems ON qBase.post_id = qItems.ID";
 				$filtered_values_sql       = "SELECT DISTINCT qBase.meta_value FROM ({$value_from}) as qBase INNER JOIN ({$items_query}) as qItems ON qBase.post_id = qItems.ID {$pagination}";
 
@@ -1567,8 +1576,8 @@ class Metadata extends Repository {
 				// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Clauses are prepared above; $items_query is WP_Query::request. For a control metadatum, $search_clause is prepared in the metadata type.
 				$results = $wpdb->get_col( $filtered_values_sql );
 			} else {
-				$values_total_sql = "SELECT COUNT(DISTINCT meta_value) FROM {$wpdb->postmeta} {$meta_where} {$search_clause}";
-				$values_sql       = "SELECT DISTINCT meta_value FROM {$wpdb->postmeta} {$meta_where} {$search_clause} ORDER BY meta_value {$pagination}";
+				$values_total_sql = "SELECT COUNT(DISTINCT meta_value) FROM {$values_table} {$meta_where} {$search_clause} {$occurrence_clause}";
+				$values_sql       = "SELECT DISTINCT meta_value FROM {$values_table} {$meta_where} {$search_clause} {$occurrence_clause} ORDER BY meta_value {$pagination}";
 
 				// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- $search_clause and $pagination may be empty strings, which this sniff cannot follow. For a control metadatum, $search_clause is prepared in the metadata type.
 				$total = $wpdb->get_var( $values_total_sql );
