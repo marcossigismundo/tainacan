@@ -92,9 +92,9 @@ class Compound_Filters extends TAINACAN_UnitTestCase {
 		return $item;
 	}
 
-	private function fetch_titles( $meta_query ) {
+	private function fetch_titles( $meta_query, $extra_args = [] ) {
 		$query = \Tainacan\Repositories\Items::get_instance()->fetch(
-			[ 'meta_query' => $meta_query, 'posts_per_page' => -1 ],
+			array_merge( [ 'meta_query' => $meta_query, 'posts_per_page' => -1 ], $extra_args ),
 			$this->collection->get_id(),
 			'WP_Query'
 		);
@@ -110,6 +110,10 @@ class Compound_Filters extends TAINACAN_UnitTestCase {
 		];
 
 		$this->assertEquals( [ 'B' ], $this->fetch_titles( $meta_query ), 'Only B has Ana as illustrator.' );
+
+		// The REST API always sends meta_compare. WP_Meta_Query then wraps the clauses
+		// in a single-child group with relation OR, which must not hide them.
+		$this->assertEquals( [ 'B' ], $this->fetch_titles( $meta_query, [ 'meta_compare' => '=' ] ), 'Same result with the args the REST API sends.' );
 
 		$meta_query[1]['value'] = 'Author';
 		$this->assertEquals( [ 'A', 'C' ], $this->fetch_titles( $meta_query ) );
