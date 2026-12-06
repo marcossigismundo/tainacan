@@ -171,18 +171,21 @@ class Compound_Filters {
 			}
 
 			// WP_Meta_Query writes the comparison (type cast, IN, LIKE, BETWEEN) the
-			// same way the items query does. With a single clause and no alias, the
-			// postmeta table keeps its own name inside this subquery.
+			// same way the items query does. The alias of its postmeta table is read
+			// back from the clause (a single clause keeps the table name).
 			$sibling_query = new \WP_Meta_Query( array( $clause ) );
 			$sibling_sql   = $sibling_query->get_sql( 'post', 'tnc_sibling_post', 'ID' );
 			if ( empty( $sibling_sql['where'] ) ) {
 				continue;
 			}
+			$sibling_clauses = $sibling_query->get_clauses();
+			$sibling_clause  = reset( $sibling_clauses );
+			$sibling_alias   = ! empty( $sibling_clause['alias'] ) ? $sibling_clause['alias'] : $wpdb->postmeta;
 
 			$sibling_conditions[] = "EXISTS ( SELECT 1 FROM {$wpdb->posts} tnc_sibling_post {$sibling_sql['join']}"
 				. ' WHERE tnc_sibling_post.ID = tnc_occurrence.post_id'
 				. " {$sibling_sql['where']}"
-				. ' AND ' . self::get_listed_in_occurrence_sql( 'tnc_occurrence', $wpdb->postmeta . '.meta_id' ) . ' )';
+				. ' AND ' . self::get_listed_in_occurrence_sql( 'tnc_occurrence', $sibling_alias . '.meta_id' ) . ' )';
 		}
 
 		if ( empty( $sibling_conditions ) ) {

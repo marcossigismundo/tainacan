@@ -481,8 +481,11 @@ class Items extends Repository {
 
 		// Filters on children of the same compound metadatum must match the same occurrence.
 		add_filter( 'get_meta_sql', [ \Tainacan\Compound_Filters::class, 'filter_meta_sql' ], 10, 6 );
-		$wp_query = new \WP_Query( $args );
-		remove_filter( 'get_meta_sql', [ \Tainacan\Compound_Filters::class, 'filter_meta_sql' ], 10 );
+		try {
+			$wp_query = new \WP_Query( $args );
+		} finally {
+			remove_filter( 'get_meta_sql', [ \Tainacan\Compound_Filters::class, 'filter_meta_sql' ], 10 );
+		}
 		$this->remove_search_relevance_order();
 
 		if ( $should_filter ) {
