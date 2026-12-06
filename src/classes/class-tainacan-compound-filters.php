@@ -152,7 +152,8 @@ class Compound_Filters {
 		if ( ! is_array( $items_filter ) || empty( $items_filter['meta_query'] ) || ! is_array( $items_filter['meta_query'] ) ) {
 			return '';
 		}
-		if ( ! self::is_flat_and_query( $items_filter['meta_query'] ) || ! self::is_enabled() ) {
+		$meta_query = self::unwrap_single_group( $items_filter['meta_query'] );
+		if ( ! self::is_flat_and_query( $meta_query ) || ! self::is_enabled() ) {
 			return '';
 		}
 		$parent_id = self::get_compound_parent_id( $metadatum_id );
@@ -162,7 +163,7 @@ class Compound_Filters {
 
 		global $wpdb;
 		$sibling_conditions = array();
-		foreach ( $items_filter['meta_query'] as $key => $clause ) {
+		foreach ( $meta_query as $key => $clause ) {
 			if ( 'relation' === $key || ! self::is_occurrence_clause( $clause ) ) {
 				continue;
 			}
@@ -242,6 +243,7 @@ class Compound_Filters {
 	 * @return bool
 	 */
 	private static function is_flat_and_query( $queries ) {
+		$queries = self::unwrap_single_group( $queries );
 		if ( ! is_array( $queries ) ) {
 			return false;
 		}
@@ -257,6 +259,35 @@ class Compound_Filters {
 			}
 		}
 		return true;
+	}
+
+	/**
+	 * Returns the inner group of a meta query that only wraps one group.
+	 *
+	 * WP_Meta_Query::parse_query_vars() wraps the meta_query arg with the "primary"
+	 * clause built from meta_key, meta_value and meta_compare. The REST API always
+	 * sends meta_compare, so that clause exists without a key and is dropped by
+	 * sanitize_query(), which leaves a group with a single child and relation OR.
+	 * A relation between a single child has no effect, so the child is what counts.
+	 *
+	 * @param mixed $queries Meta query.
+	 *
+	 * @return mixed
+	 */
+	private static function unwrap_single_group( $queries ) {
+		while ( is_array( $queries ) ) {
+			$children = array();
+			foreach ( $queries as $key => $child ) {
+				if ( 'relation' !== $key ) {
+					$children[] = $child;
+				}
+			}
+			if ( 1 !== count( $children ) || ! is_array( $children[0] ) || isset( $children[0]['key'] ) || isset( $children[0]['value'] ) ) {
+				break;
+			}
+			$queries = $children[0];
+		}
+		return $queries;
 	}
 
 	/**
