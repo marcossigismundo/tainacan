@@ -13,6 +13,27 @@ class Settings extends Pages {
 	const DATEPICKERS_YEAR_MIN_DEFAULT = -200;
 	const DATEPICKERS_YEAR_MAX_DEFAULT = 50;
 
+	/**
+	 * Accepted values of the "load filters on demand" setting.
+	 */
+	const FILTERS_LOAD_ON_DEMAND_VALUES = array( 'none', 'admin', 'theme', 'both' );
+
+	/**
+	 * Where filters load their values only when the user opens them.
+	 *
+	 * The TAINACAN_FILTERS_LOAD_ON_DEMAND constant, when defined with one of the
+	 * accepted values, takes precedence over the option.
+	 *
+	 * @return string One of 'none', 'admin', 'theme' or 'both'.
+	 */
+	public static function get_filters_load_on_demand() {
+		$value = defined( 'TAINACAN_FILTERS_LOAD_ON_DEMAND' )
+			? TAINACAN_FILTERS_LOAD_ON_DEMAND
+			: get_option( 'tainacan_option_filters_load_on_demand', 'none' );
+
+		return in_array( $value, self::FILTERS_LOAD_ON_DEMAND_VALUES, true ) ? $value : 'none';
+	}
+
 	protected function get_page_slug() : string {
         return 'tainacan_settings';
     }
@@ -206,6 +227,32 @@ class Settings extends Pages {
 			'default' => defined('TAINACAN_FACETS_DISABLE_COUNT_ITEMS') ? !TAINACAN_FACETS_DISABLE_COUNT_ITEMS : true,
 			'forced_value' => defined('TAINACAN_FACETS_DISABLE_COUNT_ITEMS') ? !TAINACAN_FACETS_DISABLE_COUNT_ITEMS : null
 		) );
+
+		$filters_load_on_demand_options = array(
+			'none'  => __( 'Never: filters set to display by default load with the page', 'tainacan' ),
+			'admin' => __( 'Only in the admin items list', 'tainacan' ),
+			'theme' => __( 'Only in the public items list', 'tainacan' ),
+			'both'  => __( 'In the admin and in the public items lists', 'tainacan' ),
+		);
+		$filters_load_on_demand_html    = '';
+		foreach ( $filters_load_on_demand_options as $key => $label ) {
+			$filters_load_on_demand_html .= '<option value="' . esc_attr( $key ) . '">' . esc_html( $label ) . '</option>';
+		}
+		$this->create_tainacan_setting(
+			array(
+				'id'                => 'filters_load_on_demand',
+				'section'           => 'tainacan_settings_search_and_performance',
+				'title'             => __( 'Load filters on demand', 'tainacan' ),
+				'description'       => __( 'Where the selected option applies, every filter starts collapsed and requests its values only when the user opens it, as filters set to "collapsed" already do. The first page of results loads without waiting for the filters, and the server only computes the values of the filters that are opened. Filters set to "hidden" keep their behavior.', 'tainacan' ),
+				'type'              => 'string',
+				'input_type'        => 'select',
+				'input_inner_html'  => $filters_load_on_demand_html,
+				'input_disabled'    => defined( 'TAINACAN_FILTERS_LOAD_ON_DEMAND' ),
+				'sanitize_callback' => array( $this, 'sanitize_filters_load_on_demand' ),
+				'default'           => 'none',
+				'forced_value'      => defined( 'TAINACAN_FILTERS_LOAD_ON_DEMAND' ) ? self::get_filters_load_on_demand() : null,
+			)
+		);
 
 		$this->create_tainacan_setting( array(
 			'id' => 'index_pdf_content',
@@ -941,6 +988,18 @@ class Settings extends Pages {
 	 * @param mixed $value Raw setting value.
 	 * @return string
 	 */
+	/**
+	 * Keeps only the accepted values of the "load filters on demand" setting.
+	 *
+	 * @param mixed $value Raw setting value.
+	 * @return string
+	 */
+	public function sanitize_filters_load_on_demand( $value ) {
+		$value = sanitize_text_field( (string) $value );
+
+		return in_array( $value, self::FILTERS_LOAD_ON_DEMAND_VALUES, true ) ? $value : 'none';
+	}
+
 	public function sanitize_repository_core_display( $value ) {
 		$value = sanitize_text_field( $value );
 
