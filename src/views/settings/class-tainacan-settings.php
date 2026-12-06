@@ -985,10 +985,6 @@ class Settings extends Pages {
 	}
 
 	/**
-	 * @param mixed $value Raw setting value.
-	 * @return string
-	 */
-	/**
 	 * Keeps only the accepted values of the "load filters on demand" setting.
 	 *
 	 * @param mixed $value Raw setting value.
@@ -1000,6 +996,10 @@ class Settings extends Pages {
 		return in_array( $value, self::FILTERS_LOAD_ON_DEMAND_VALUES, true ) ? $value : 'none';
 	}
 
+	/**
+	 * @param mixed $value Raw setting value.
+	 * @return string
+	 */
 	public function sanitize_repository_core_display( $value ) {
 		$value = sanitize_text_field( $value );
 
